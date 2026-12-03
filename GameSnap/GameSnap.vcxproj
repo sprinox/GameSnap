@@ -149,6 +149,7 @@
   <ItemGroup>
     <ClCompile Include="bench.cpp" />
     <ClCompile Include="capture.cpp" />
+    <ClCompile Include="clipboard.cpp" />
     <ClCompile Include="codecs.cpp">
       <FloatingPointModel>Precise</FloatingPointModel>
     </ClCompile>
@@ -178,6 +179,7 @@
   <ItemGroup>
     <ClInclude Include="bench.h" />
     <ClInclude Include="capture.h" />
+    <ClInclude Include="clipboard.h" />
     <ClInclude Include="codecs.h" />
     <ClInclude Include="common.h" />
     <ClInclude Include="console.h" />

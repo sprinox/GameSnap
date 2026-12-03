@@ -10,6 +10,7 @@
 #include <thread>
 
 #include "common.h"
+#include "clipboard.h"
 #include "messages.h"
 
 namespace gamesnap {
@@ -31,7 +32,7 @@ namespace gamesnap {
     public:
         EncodeWorkers(std::filesystem::path output_dir, std::shared_ptr<EncodeQueue> jobs,
                       CodecOptions options, ToneMapBackend tone_map_backend, std::wstring filename_pattern,
-                      std::shared_ptr<UiBridge> ui);
+                      std::shared_ptr<UiBridge> ui, bool copy_sdr_to_clipboard = false);
         ~EncodeWorkers();
 
         EncodeWorkers(const EncodeWorkers&) = delete;
@@ -52,6 +53,7 @@ namespace gamesnap {
         std::filesystem::path output_dir_;
         std::shared_ptr<EncodeQueue> jobs_;
         std::shared_ptr<UiBridge> ui_;
+        std::optional<SdrClipboard> clipboard_;
         CodecOptions options_;
         ToneMapBackend tone_map_backend_ = ToneMapBackend::Auto;
         std::wstring filename_pattern_;  // 文件名模板，见 Config::filename_pattern

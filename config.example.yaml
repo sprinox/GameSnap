@@ -20,6 +20,9 @@
 # 例："{title}_{time}_{seq}"、"{process} {time}"、"{exe}-{seq}"
 filename_pattern: "{title}_{time}_{seq}"
 
+# 将最新截图的全尺寸 SDR 位图复制到剪贴板（HDR 截图使用色调映射后的 SDR）。
+copy_sdr_to_clipboard: false
+
 # ── 编码 ────────────────────────────────────────────────────────────────────
 # 同时处理的编码任务数（1..8）；每张图的转换、编码、写盘算一个任务。
 encode_tasks: 2

@@ -70,7 +70,7 @@ namespace gamesnap {
         std::wstring title;            // 截图时前台窗口的标题，用于 {title}
         std::wstring process_exe;      // 前台进程 exe 名（不含扩展名），用于 {exe}
         std::wstring process_name;     // 前台进程显示名（版本信息 FileDescription），用于 {process}
-        Clock::time_point local_time;  // 墙上时间，只用于文件名
+        Clock::time_point local_time;  // 截图创建时间，用于文件名、EXIF 和剪贴板的新旧判断
         ShotTimings timings{};
     };
 

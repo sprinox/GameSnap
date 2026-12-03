@@ -69,6 +69,9 @@ namespace gamesnap {
 # 例："{title}_{time}_{seq}"、"{process} {time}"、"{exe}-{seq}"
 filename_pattern: "{title}_{time}_{seq}"
 
+# 将最新截图的全尺寸 SDR 位图复制到剪贴板（HDR 截图使用色调映射后的 SDR）。
+copy_sdr_to_clipboard: false
+
 # ── 编码 ────────────────────────────────────────────────────────────────────
 encode_tasks: 2
 codec_threads: 1
@@ -307,7 +310,7 @@ verbose: false
 
         bool is_known_config_key(std::string_view key) {
             constexpr auto keys = std::to_array<std::string_view>({
-                "output_dir", "filename_pattern", "encode_tasks", "codec_threads", "encode_threads", "hotkey", "swallow", "monitor",
+                "output_dir", "filename_pattern", "copy_sdr_to_clipboard", "encode_tasks", "codec_threads", "encode_threads", "hotkey", "swallow", "monitor",
                 "format_hdr", "format_sdr", "tone_map", "tone_map_backend", "verbose",
                 "png_compression", "jpeg_quality",
                 "webp_quality", "webp_lossless", "webp_method",
@@ -341,6 +344,8 @@ verbose: false
                 } else {
                     if (const auto dir = read_key<std::string>(root, "output_dir"); dir && !dir->empty())
                         parsed.output_dir = utf8_to_wstring(*dir);
+                    if (const auto value = read_key<bool>(root, "copy_sdr_to_clipboard"); value)
+                        parsed.copy_sdr_to_clipboard = *value;
                     if (const auto pattern = read_key<std::string>(root, "filename_pattern"); pattern) {
                         const std::wstring text = utf8_to_wstring(*pattern);
                         if (text.empty())

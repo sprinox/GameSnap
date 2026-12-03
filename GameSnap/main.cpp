@@ -85,7 +85,7 @@ namespace {
         overlay.start();
 
         gamesnap::EncodeWorkers encoders(config.output_dir, jobs, config.codec, config.tone_map_backend,
-                                         config.filename_pattern, ui);
+                                         config.filename_pattern, ui, config.copy_sdr_to_clipboard);
         encoders.start(config.encode_tasks);
 
         gamesnap::InputThread input(config, commands, ui);

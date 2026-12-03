@@ -17,6 +17,7 @@ YAML 先加载，命令行参数随后覆盖。**首次启动**如果三处都�
 | --- | --- | --- | --- |
 | `output_dir` | 字符串 | `%USERPROFILE%\Pictures\GameSnap` | 截图目录，不存在时自动创建 |
 | `filename_pattern` | 字符串 | `{title}_{time}_{seq}` | 文件名模板，见下表 |
+| `copy_sdr_to_clipboard` | 布尔 | `false` | 将全尺寸 SDR 截图复制为 Windows 设备无关位图（`CF_DIB`）。HDR 截图使用色调映射后的 SDR。仅当截图创建时间晚于本次运行中上次成功写入的截图时才更新。 |
 | `encode_tasks` | 整数 1–8 | `2` | 同时处理的编码任务数 |
 | `codec_threads` | 整数 1–64 | `1` | 每个任务的编码库并行预算，见下文 |
 | `hotkey` | 字符串 | `F12` | `F1..F24`、字母/数字、`printscreen`、`scrolllock`、`insert`、`home`、`end`、`space`、`0x7B`；可加 `ctrl+` / `shift+` / `alt+` / `win+` |

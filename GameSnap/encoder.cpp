@@ -623,7 +623,7 @@ namespace gamesnap {
 
     EncodeWorkers::EncodeWorkers(std::filesystem::path output_dir, std::shared_ptr<EncodeQueue> jobs,
                                  CodecOptions options, ToneMapBackend tone_map_backend,
-                                 std::wstring filename_pattern, std::shared_ptr<UiBridge> ui)
+                                 std::wstring filename_pattern, std::shared_ptr<UiBridge> ui, bool copy_sdr_to_clipboard)
         // clang-format off
         : output_dir_(std::move(output_dir))
         , jobs_(std::move(jobs))
@@ -632,6 +632,8 @@ namespace gamesnap {
         , tone_map_backend_(tone_map_backend)
         , filename_pattern_(std::move(filename_pattern)) {
         // clang-format on
+        if (copy_sdr_to_clipboard)
+            clipboard_.emplace();
         set_codec_options(options_);
     }
 
@@ -787,17 +789,22 @@ namespace gamesnap {
         int width = static_cast<int>(texture_desc.Width);
         int height = static_cast<int>(texture_desc.Height);
 
+        if (job.hdr && !gpu_ok && job.tone_map == ToneMapAlgorithm::Analysis)
+            SPDLOG_WARN("[#{:04}] analysis 仅支持 GPU；按设计 CPU 路径使用 spline", job.sequence);
+        if (!gpu_ok && !convert_pixels(raw, job.color_space, job.sdr_white_nits, sdr)) {
+            SPDLOG_ERROR("[#{:04}] 不支持的像素格式 {}", job.sequence, static_cast<int>(raw.format));
+            return;
+        }
+        if (!job.hdr)
+            raw.pixels.release();
+        if (clipboard_) {
+            const HRESULT hr = clipboard_->write_if_newer(sdr, job.local_time);
+            if (FAILED(hr))
+                SPDLOG_WARN("[#{:04}] 复制 SDR 位图到剪贴板失败: {}", job.sequence, describe_hresult(hr));
+        }
+
         if (job.hdr) {
             ImageFormat hdr_format = format_supports_hdr(job.hdr_format) ? job.hdr_format : ImageFormat::Avif;
-            if (!gpu_ok && job.tone_map == ToneMapAlgorithm::Analysis)
-                SPDLOG_WARN("[#{:04}] analysis 仅支持 GPU；按设计 CPU 路径使用 spline", job.sequence);
-
-            // 生成伴生 SDR 输出；缩略图已经由 capture 回调独立发布。
-            if (!gpu_ok && !convert_pixels(raw, job.color_space, job.sdr_white_nits, sdr)) {
-                SPDLOG_ERROR("[#{:04}] 不支持的像素格式 {}", job.sequence, static_cast<int>(raw.format));
-                return;
-            }
-
             auto hdr_output = make_output_path(output_dir_, base_name,
                                                    image_extension(hdr_format), L"HDR");
             const auto& hdr_path = hdr_output.path();
@@ -842,12 +849,6 @@ namespace gamesnap {
                 written.push_back(sdr_path);
             }
         } else {
-            if (!convert_pixels(raw, job.color_space, job.sdr_white_nits, sdr)) {
-                SPDLOG_ERROR("[#{:04}] 不支持的像素格式 {}", job.sequence, static_cast<int>(raw.format));
-                return;
-            }
-            raw.pixels.release();
-
             auto output = make_output_path(output_dir_, base_name,
                                                image_extension(job.sdr_format), {});
             const auto& path = output.path();

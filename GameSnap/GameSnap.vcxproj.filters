@@ -42,6 +42,9 @@
     <ClCompile Include="capture.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="clipboard.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
     <ClCompile Include="common.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
@@ -78,6 +81,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="capture.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="clipboard.h">
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="common.h">

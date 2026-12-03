@@ -40,6 +40,7 @@ namespace gamesnap {
 
     private:
         void run();
+        void notify_gameinput_failure(HRESULT error);
         void on_hotkey(bool down);
         void trigger(SteadyClock::time_point when);
         void on_reading(gi::IGameInputReading& reading);
@@ -56,6 +57,8 @@ namespace gamesnap {
         std::shared_ptr<UiBridge> ui_;
 
         std::thread thread_;
+        // 只由 input 线程创建；join() 先等待 input，再等待提示线程。
+        std::thread failure_prompt_thread_;
         std::atomic<DWORD> thread_id_{0};
         std::atomic<bool> stop_{false};
         bool key_down_ = false;  // 只在 input 线程的钩子回调里访问

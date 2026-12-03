@@ -23,7 +23,10 @@
 截图默认存到 `%USERPROFILE%\Pictures\GameSnap`（可在配置里改）。
 
 手柄按 Xbox Share 键截图，右键托盘退出。截图不包含鼠标指针。
-手柄热键需要 GameInput 运行时：Windows 11 自带，旧系统需安装 `GameInputRedist.msi`；
+手柄热键需要支持 v4 接口的 GameInput 运行时；Windows 自带版本可能仍需更新。
+启用失败时会弹窗，点击“下载 MSI”即可打开微软官方的
+[GameInputRedist.msi](https://github.com/microsoftconnect/GameInput/releases/latest/download/GameInputRedist.msi)，
+安装后请重启 GameSnap。选择“稍后”可继续使用键盘截图热键。
 
 ## 编码
 

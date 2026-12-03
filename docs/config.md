@@ -124,6 +124,11 @@ AVIF 支持 quality/lossless/speed；HEIC（x265）支持 quality/lossless/prese
 未知键只打一条 warning，不影响加载。
 空文件、顶层不是映射、缺少键都按默认值处理。
 
+GameInput 初始化或 Share 锅读数回调注册失败时，无论是否连接控制台，都会弹出安装提示。
+“下载 MSI”打开微软官方 GameInput 安装包链接；安装或更新后需要重启 GameSnap。
+“稍后”、关闭窗口或 Esc 均可跳过，键盘热键继续工作。提示窗独立运行，退出程序时自动关闭。
+未连接手柄、手柄不支持 Share 键，以及仅用于日志的设备回调注册失败，不触发安装提示。
+
 ## 日志
 
 文件位于 exe 目录的 `logs\GameSnap.log`，UTF-8，单文件 8 MB、保留 2 个。

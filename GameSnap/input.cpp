@@ -1,10 +1,82 @@
 #include "pch.h"
 
+#include <commctrl.h>
+#include <shellapi.h>
+
+#pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "shell32.lib")
+
 #include "input.h"
 #include "ui_bridge.h"
 
 namespace gamesnap {
     namespace {
+
+        constexpr wchar_t kGameInputDownloadUrl[] =
+            L"https://github.com/microsoftconnect/GameInput/releases/latest/download/GameInputRedist.msi";
+        constexpr int kDownloadButton = 100;
+
+        HRESULT CALLBACK failure_prompt_callback(HWND window, UINT notification, WPARAM, LPARAM,
+                                                 LONG_PTR context) noexcept {
+            const auto& stop = *reinterpret_cast<std::atomic<bool> const*>(context);
+            if ((notification == TDN_CREATED || notification == TDN_TIMER) &&
+                stop.load(std::memory_order_acquire))
+                ::SendMessageW(window, TDM_CLICK_BUTTON, IDCANCEL, 0);
+            return S_OK;
+        }
+
+        void show_gameinput_failure(HRESULT error, std::atomic<bool> const& stop) {
+            if (stop.load(std::memory_order_acquire))
+                return;
+
+            // Shell 扩展可能要求 STA；这里不用捕获线程的 MTA ComApartment。
+            const HRESULT com_result = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+            ScopeExit uninitialize([com_result] {
+                if (SUCCEEDED(com_result))
+                    ::CoUninitialize();
+            });
+            if (FAILED(com_result))
+                SPDLOG_WARN("GameInput 提示线程初始化 COM 失败: {}", describe_hresult(com_result));
+            const std::wstring detail =
+                L"手柄 Share 键暂时不可用，键盘截图热键仍可使用。\n\n"
+                L"请安装或更新微软 GameInput 运行时，然后重新启动 GameSnap。\n"
+                L"点击“下载 MSI”将打开微软官方发布的 GameInputRedist.msi 下载链接。\n\n错误：" +
+                utf8_to_wstring(describe_hresult(error));
+            const TASKDIALOG_BUTTON buttons[] = {{kDownloadButton, L"下载 MSI"}, {IDCANCEL, L"稍后"}};
+            TASKDIALOGCONFIG dialog{};
+            dialog.cbSize = sizeof(dialog);
+            dialog.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_CALLBACK_TIMER | TDF_SIZE_TO_CONTENT;
+            dialog.pszWindowTitle = L"GameSnap — GameInput 启用失败";
+            dialog.pszMainIcon = TD_WARNING_ICON;
+            dialog.pszMainInstruction = L"无法启用手柄截图热键";
+            dialog.pszContent = detail.c_str();
+            dialog.cButtons = static_cast<UINT>(std::size(buttons));
+            dialog.pButtons = buttons;
+            dialog.nDefaultButton = kDownloadButton;
+            dialog.pfCallback = failure_prompt_callback;
+            dialog.lpCallbackData = reinterpret_cast<LONG_PTR>(&stop);
+
+            int selected = IDCANCEL;
+            const HRESULT result = ::TaskDialogIndirect(&dialog, &selected, nullptr, nullptr);
+            if (FAILED(result)) {
+                SPDLOG_ERROR("显示 GameInput 安装提示失败: {}；下载地址: {}",
+                             describe_hresult(result), wstring_to_utf8(kGameInputDownloadUrl));
+                return;
+            }
+            if (selected != kDownloadButton || stop.load(std::memory_order_acquire))
+                return;
+
+            // Shell 调用也放在提示线程，不能占用低层键盘钩子的消息泵。
+            SHELLEXECUTEINFOW launch{};
+            launch.cbSize = sizeof(launch);
+            launch.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+            launch.lpVerb = L"open";
+            launch.lpFile = kGameInputDownloadUrl;
+            launch.nShow = SW_SHOWNORMAL;
+            if (!::ShellExecuteExW(&launch))
+                SPDLOG_ERROR("打开 GameInput 下载链接失败 (Win32 错误 {})；下载地址: {}",
+                             ::GetLastError(), wstring_to_utf8(kGameInputDownloadUrl));
+        }
 
         bool hotkey_modifiers_match(UINT required) {
             UINT current = 0;
@@ -65,7 +137,27 @@ namespace gamesnap {
     void InputThread::join() {
         if (thread_.joinable())
             thread_.join();
+        if (failure_prompt_thread_.joinable())
+            failure_prompt_thread_.join();
         thread_id_.store(0, std::memory_order_release);
+    }
+
+    void InputThread::notify_gameinput_failure(HRESULT error) {
+        // stop() 只写原子量，不访问这里创建的 thread 对象，避免启动/退出竞争。
+        try {
+            failure_prompt_thread_ = std::thread([this, error] {
+                try {
+                    ::SetThreadDescription(::GetCurrentThread(), L"GameSnap.GameInputPrompt");
+                    show_gameinput_failure(error, stop_);
+                } catch (std::exception const& e) {
+                    SPDLOG_ERROR("GameInput 安装提示异常: {}", e.what());
+                } catch (...) {
+                    SPDLOG_ERROR("GameInput 安装提示异常");
+                }
+            });
+        } catch (std::exception const& e) {
+            SPDLOG_ERROR("无法启动 GameInput 安装提示线程: {}", e.what());
+        }
     }
 
     void InputThread::run() {
@@ -86,11 +178,12 @@ namespace gamesnap {
         const HRESULT gameinput_hr = gi::GameInputCreate(game_input_.put());
         if (FAILED(gameinput_hr)) {
             // E_NOINTERFACE 表示机器上的 GameInput 运行时比 SDK 头旧（缺 v4 接口）：
-            // 常见于未安装随包分发的 GameInputRedist.msi 的 Win10。
+            // Windows 自带的运行时也可能缺少 v4 接口，需要安装新版 MSI。
             SPDLOG_WARN(
                 "GameInput 初始化失败，手柄 Share 键不可用（键盘热键不受影响）: {}；"
-                "需要手柄热键时请安装随包分发的 GameInputRedist.msi 或更新 Windows",
+                "请通过弹窗下载并安装 GameInputRedist.msi，然后重启 GameSnap",
                 describe_hresult(gameinput_hr));
+            notify_gameinput_failure(gameinput_hr);
         } else {
             // 托盘程序没有前台窗口，而 GameInput 默认只把读数派发给“当前聚焦”的进程：
             // 不开后台输入时，下面的读数回调永远不会被调用（实测手柄 Share 键完全没反应）。
@@ -110,6 +203,7 @@ namespace gamesnap {
             if (FAILED(register_hr)) {
                 SPDLOG_WARN("注册手柄读数回调失败: {}", describe_hresult(register_hr));
                 reading_token_ = 0;
+                notify_gameinput_failure(register_hr);
             } else {
                 SPDLOG_INFO("手柄 Share 键已启用（GameInput，后台输入已打开）");
             }

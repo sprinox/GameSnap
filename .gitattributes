@@ -41,7 +41,12 @@
 # image files are treated as binary by default.
 ###############################################################################
 #*.jpg   binary
-#*.png   binary
+*.png   binary
+*.avif  binary
+*.jxr   binary
+*.ico   binary
+*.m4a   binary
+*.mp3   binary
 #*.gif   binary
 
 ###############################################################################

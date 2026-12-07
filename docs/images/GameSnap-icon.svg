@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">GameSnap</title>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#121514"/>
+  <g fill="#d6ff42">
+    <path d="M8 8h19v6H14v13H8z M37 8h19v19h-6V14H37z M56 37v19H37v-6h13V37z M27 56H8V37h6v13h13z"/>
+    <path d="M21 43 32 21h11L32 43z"/>
+  </g>
+</svg>

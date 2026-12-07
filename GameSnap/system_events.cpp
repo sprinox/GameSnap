@@ -6,6 +6,7 @@
 #pragma comment(lib, "shell32.lib")
 
 #include "system_events.h"
+#include "resource.h"
 
 namespace gamesnap {
     namespace {
@@ -200,7 +201,11 @@ namespace gamesnap {
         tray_.uID = kTrayIconId;
         tray_.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         tray_.uCallbackMessage = kTrayCallbackMessage;
-        tray_.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION);
+        tray_.hIcon = static_cast<HICON>(::LoadImageW(::GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_GAMESNAP),
+                                                      IMAGE_ICON, ::GetSystemMetrics(SM_CXSMICON),
+                                                      ::GetSystemMetrics(SM_CYSMICON), LR_SHARED));
+        if (tray_.hIcon == nullptr)
+            tray_.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION);
         wcscpy_s(tray_.szTip, kTrayTip);
         if (::Shell_NotifyIconW(NIM_ADD, &tray_) == FALSE) {
             SPDLOG_WARN("添加托盘图标失败: {}", ::GetLastError());

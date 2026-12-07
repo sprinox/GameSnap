@@ -34,6 +34,9 @@
     <ClInclude Include="resource.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <Image Include="GameSnap.ico">
+      <Filter>资源文件</Filter>
+    </Image>
     <ResourceCompile Include="GameSnap.rc">
       <Filter>源文件</Filter>
     </ResourceCompile>

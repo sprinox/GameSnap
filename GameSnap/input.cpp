@@ -213,8 +213,16 @@ namespace gamesnap {
         hook_target().store(this, std::memory_order_release);
         hook_ = ::SetWindowsHookExW(
             WH_KEYBOARD_LL, &InputThread::keyboard_proc, ::GetModuleHandleW(nullptr), 0);
-        if (hook_ == nullptr)
-            SPDLOG_ERROR("安装键盘钩子失败 (Win32 错误 {})，键盘热键不可用", ::GetLastError());
+        if (hook_ == nullptr) {
+            const DWORD error = ::GetLastError();
+            if (error == ERROR_ACCESS_DENIED) {
+                SPDLOG_ERROR("安装键盘钩子被拒绝（Win32 错误 {}），键盘热键不可用；"
+                             "请以管理员身份重新启动 GameSnap，或检查目标程序的完整性级别",
+                             error);
+            } else {
+                SPDLOG_ERROR("安装键盘钩子失败 (Win32 错误 {})，键盘热键不可用", error);
+            }
+        }
 
         // stop() 可能在消息队列就绪之前就被调用，这里补一次唤醒。
         if (stop_.load(std::memory_order_acquire))

@@ -34,8 +34,9 @@ Release 默认启用 clang-tidy。机器上没有 `clang-tidy.exe` 时会在 `Mi
 
 ## 应用清单
 
-`GameSnap/GameSnap.manifest` 通过 `<AdditionalManifestFiles>` 合并进 exe，声明：
+`GameSnap/GameSnap.manifest` 通过 `<AdditionalManifestFiles>` 合并进 exe，项目链接设置声明：
 
+- `requestedExecutionLevel: highestAvailable`：低层键盘钩子本身不要求管理员权限；管理员账户启动时使用可用的最高权限，以便监听高完整性级别的目标程序；标准用户仍可运行；
 - `longPathAware: true`：配合系统 LongPathsEnabled，Win32 API 可处理最长约 32767 字符的路径；
 - `dpiAware: True/PM`；
 - `heapType: SegmentHeap`。
